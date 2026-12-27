@@ -1,0 +1,20 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Packaged extension artifacts
+*.zip
+*.xpi
+*.crx
+*.pem
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Optional tooling
+node_modules/
+web-ext-artifacts/

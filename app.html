@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steam Wishlist Organizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-logo">⚡</span>
+          <div>
+            <h1>Steam Wishlist Organizer</h1>
+            <div id="account-meta" class="account-meta">Connecting...</div>
+          </div>
+        </div>
+
+        <div class="view-switcher" role="tablist" aria-label="View Mode">
+          <button id="btn-view-focus" class="view-btn active" type="button" data-view="focus">
+            Focus Mode
+          </button>
+          <button id="btn-view-list" class="view-btn" type="button" data-view="list">
+            List View
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <select id="filter-select" class="control-select" title="Filter games">
+          <option value="all">All Games</option>
+          <option value="uncategorized">Uncategorized Only</option>
+        </select>
+
+        <select id="sort-select" class="control-select" title="Sort games">
+          <option value="priority">Sort: Steam Rank</option>
+          <option value="reviews">Sort: Review Score</option>
+          <option value="discount">Sort: Discount %</option>
+          <option value="date_added">Sort: Date Added</option>
+          <option value="release">Sort: Release Date</option>
+        </select>
+
+        <input
+          id="search-input"
+          class="control-input"
+          type="search"
+          placeholder="Search games or tags..."
+          autocomplete="off"
+        />
+
+        <button id="btn-undo" class="icon-btn" type="button" disabled title="Undo last action (Z)">
+          ↩ Undo
+        </button>
+
+        <button id="btn-refresh" class="icon-btn" type="button" title="Reload from Steam">
+          ↻ Refresh
+        </button>
+
+        <select id="lang-select" class="control-select lang-select" title="Language / Dil" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="tr">TR</option>
+        </select>
+
+        <button id="btn-help" class="icon-btn" type="button" title="Keyboard shortcuts">
+          ?
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-status Bar -->
+    <div class="statusbar">
+      <div class="statusbar-left">
+        <span id="progress-text" class="status-pill">Loading...</span>
+        <span id="removed-counter" class="status-pill muted hidden">Removed: 0</span>
+        <span id="bg-loading-pill" class="status-pill info hidden">Loading details...</span>
+      </div>
+      <div class="statusbar-right">
+        <label id="confirm-remove-label" class="toggle-label" title="Ask for confirmation before removing a game from your Steam wishlist">
+          <input id="chk-confirm-remove" type="checkbox" checked />
+          <span id="confirm-remove-text">Confirm before removing</span>
+        </label>
+        <label id="auto-advance-label" class="toggle-label" title="Automatically jump to the next game when adding a category">
+          <input id="chk-auto-advance" type="checkbox" />
+          <span id="auto-advance-text">Auto-advance after assigning category</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Loading / Error State -->
+      <section id="state-panel" class="state-panel">
+        <div class="spinner" id="state-spinner"></div>
+        <h2 id="state-title">Verifying Steam session...</h2>
+        <p id="state-desc">Connecting to your active Steam browser session.</p>
+        <div id="state-actions" class="state-actions hidden">
+          <button id="btn-grant-perms" class="btn btn-primary hidden" type="button">
+            Grant Steam Permissions
+          </button>
+          <a id="btn-steam-login" class="btn btn-primary" href="https://store.steampowered.com/login/" target="_blank" rel="noopener">
+            Sign in on Steam
+          </a>
+          <button id="btn-retry" class="btn btn-secondary" type="button">Try Again</button>
+        </div>
+      </section>
+
+      <!-- Focus Mode (Left Sidebar + Single Large Card) -->
+      <section id="focus-view" class="focus-view hidden">
+        <div id="focus-empty" class="empty-box hidden">
+          <h2 id="empty-filter-title">No games left in this filter!</h2>
+          <p id="empty-filter-desc">Switch filters to browse other games or open List View.</p>
+          <button id="btn-reset-filter" class="btn btn-primary" type="button">Show All Games</button>
+        </div>
+
+        <div id="focus-layout" class="focus-layout hidden">
+          <!-- Left Sidebar: Filtered Games Queue -->
+          <aside class="focus-sidebar" aria-label="Filtered games list">
+            <div class="sidebar-header">
+              <span id="sidebar-title" class="sidebar-title">Queue</span>
+              <span id="sidebar-count" class="sidebar-count">0</span>
+            </div>
+            <div id="sidebar-list" class="sidebar-list"></div>
+          </aside>
+
+          <!-- Main Focus Card -->
+          <article id="focus-card" class="focus-card">
+            <!-- Media Pane: Screenshot Showcase -->
+            <div class="media-pane">
+              <div class="stage-wrapper">
+                <img id="stage-img" class="stage-img" src="" alt="Game screenshot" />
+                <button id="btn-prev-shot" class="shot-nav prev" type="button" aria-label="Previous screenshot">‹</button>
+                <button id="btn-next-shot" class="shot-nav next" type="button" aria-label="Next screenshot">›</button>
+                <div id="shot-counter" class="shot-counter">1 / 1</div>
+              </div>
+              <div id="thumb-strip" class="thumb-strip" role="listbox" aria-label="Screenshots"></div>
+            </div>
+
+            <!-- Info Pane: Metadata + Categories + Actions -->
+            <div class="info-pane">
+              <div class="game-head">
+                <img id="game-header-img" class="game-header-img" src="" alt="" />
+                <div class="game-title-block">
+                  <a id="game-title-link" class="game-title" href="#" target="_blank" rel="noopener">Game Title</a>
+                  <div class="game-submeta">
+                    <span id="game-release" class="meta-item">Release: -</span>
+                    <span class="meta-dot">•</span>
+                    <span id="game-added" class="meta-item">Added: -</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Review & Price Row -->
+              <div class="metrics-row">
+                <div id="review-badge" class="review-badge none">
+                  <span id="review-label" class="review-label">Not Enough Reviews</span>
+                  <span id="review-detail" class="review-detail"></span>
+                </div>
+
+                <div id="price-box" class="price-box">
+                  <span id="discount-badge" class="discount-badge hidden">-0%</span>
+                  <div class="price-values">
+                    <span id="price-original" class="price-original hidden"></span>
+                    <span id="price-final" class="price-final">-</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tags -->
+              <div id="game-tags" class="tags-row"></div>
+
+              <!-- Native Steam Categories -->
+              <div class="categories-section">
+                <div class="section-header">
+                  <h3 id="categories-heading">Steam Wishlist Categories</h3>
+                  <span id="shortcut-hint-keys" class="shortcut-hint">Keys: 1–9</span>
+                </div>
+                <div id="category-chips" class="category-chips"></div>
+
+                <form id="new-category-form" class="new-cat-form">
+                  <input
+                    id="new-category-input"
+                    class="new-cat-input"
+                    type="text"
+                    maxlength="64"
+                    placeholder="Create & assign new Steam category..."
+                  />
+                  <button id="btn-add-cat" class="btn btn-small btn-secondary" type="submit">+ Add</button>
+                </form>
+              </div>
+
+              <!-- Primary Actions -->
+              <div class="action-bar">
+                <button id="btn-remove" class="btn btn-danger" type="button" title="Remove from wishlist (X)">
+                  <span id="btn-remove-text">✕ Remove from Wishlist</span> <kbd>X</kbd>
+                </button>
+                <div class="nav-actions">
+                  <button id="btn-prev-game" class="btn btn-secondary" type="button" title="Previous game (↑)">
+                    ↑ Prev
+                  </button>
+                  <button id="btn-next-game" class="btn btn-primary" type="button" title="Next game (Space / ↓)">
+                    <span id="btn-next-text">Next / Skip</span> <kbd>Space</kbd>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- List / Grid Mode -->
+      <section id="list-view" class="list-view hidden">
+        <div id="list-grid" class="list-grid"></div>
+        <div id="list-more-wrap" class="list-more-wrap hidden">
+          <button id="btn-load-more" class="btn btn-secondary" type="button">Load More</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Confirm Remove Modal -->
+    <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="confirm-modal-title">Remove from Wishlist?</h2>
+          <button id="btn-close-confirm" class="icon-btn" type="button">✕</button>
+        </div>
+        <p id="confirm-modal-desc" class="modal-desc"></p>
+        <label class="toggle-label modal-checkbox">
+          <input id="chk-dont-ask-again" type="checkbox" />
+          <span id="confirm-dont-ask-text">Don't ask me again</span>
+        </label>
+        <div class="modal-actions">
+          <button id="btn-cancel-remove" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="btn-confirm-remove" class="btn btn-danger" type="button">Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shortcuts Modal -->
+    <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
+          <button id="btn-close-help" class="icon-btn" type="button">✕</button>
+        </div>
+        <ul class="shortcut-list">
+          <li><span id="sc-screenshots">Previous / Next screenshot</span><span><kbd>←</kbd> <kbd>→</kbd></span></li>
+          <li><span id="sc-next-game">Next game</span><span><kbd>Space</kbd> / <kbd>↓</kbd> / <kbd>Enter</kbd></span></li>
+          <li><span id="sc-prev-game">Previous game</span><span><kbd>↑</kbd></span></li>
+          <li><span id="sc-remove">Remove from wishlist</span><span><kbd>X</kbd> / <kbd>Delete</kbd></span></li>
+          <li><span id="sc-categories">Toggle Steam category</span><span><kbd>1</kbd> – <kbd>9</kbd></span></li>
+          <li><span id="sc-undo">Undo last action</span><span><kbd>Z</kbd> / <kbd>Ctrl+Z</kbd></span></li>
+          <li><span id="sc-toggle-view">Switch Focus / List view</span><span><kbd>L</kbd></span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

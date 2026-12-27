@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Steam Wishlist Organizer",
+  "short_name": "Steam WL Organizer",
+  "version": "1.0.0",
+  "description": "Fast, keyboard-driven browser extension to triage your Steam wishlist with screenshots, reviews, prices, tags, and native Steam wishlist categories.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Open Steam Wishlist Organizer",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "permissions": [
+    "storage",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://store.steampowered.com/*",
+    "https://api.steampowered.com/*",
+    "https://shared.fastly.steamstatic.com/*",
+    "https://shared.akamai.steamstatic.com/*",
+    "https://cdn.akamai.steamstatic.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://store.steampowered.com/wishlist/*"
+      ],
+      "js": ["content-steam.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "steam-wishlist-organizer@local",
+      "strict_min_version": "109.0"
+    }
+  }
+}
